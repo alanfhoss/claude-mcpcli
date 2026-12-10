@@ -1,0 +1,1 @@
+Always select the virtual env from /home/vagrant/claude-project/.venv/bin
