@@ -1,9 +1,11 @@
-from mcp.server.fastmcp import FastMCP
-from mcp.server.fastmcp.prompts import base
-from pydantic import Field
-#from mcp.server import MCPServer
+from typing import Annotated
 
-mcp = FastMCP("DocumentMCP", log_level="ERROR")
+from pydantic import Field
+
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.prompts.base import UserMessage
+
+mcp = MCPServer("DocumentMCP", log_level="ERROR")
 
 
 docs = {
@@ -15,35 +17,41 @@ docs = {
     "spec.txt": "These specifications define the technical requirements for the equipment.",
 }
 
+
 @mcp.tool(
     name="read_doc_contents",
     description="Reads the contents of a document and return it as a string.",
 )
 def read_document(
-    doc_id: str = Field(description="The ID of the document to read.")
-):
+    doc_id: Annotated[str, Field(description="The ID of the document to read.")],
+) -> str:
     if doc_id not in docs:
         raise ValueError(f"Document with ID '{doc_id}' not found.")
-    
+
     return docs[doc_id]
+
 
 @mcp.tool(
     name="edit_document",
     description="Edit a document by replacing a string in the documents content with a new string",
 )
 def edit_document(
-    doc_id: str = Field(description="Id of the document that will be edited"),
-    old_str: str = Field(
-        description="The text to replace. Must match exactly, including whitespace"
-    ),
-    new_str: str = Field(
-        description="The new text to insert in place of the old text"
-    ),
-):
+    doc_id: Annotated[str, Field(description="Id of the document that will be edited")],
+    old_str: Annotated[
+        str,
+        Field(description="The text to replace. Must match exactly, including whitespace"),
+    ],
+    new_str: Annotated[
+        str,
+        Field(description="The new text to insert in place of the old text"),
+    ],
+) -> str:
     if doc_id not in docs:
         raise ValueError(f"Document with ID '{doc_id}' not found.")
-    
+
     docs[doc_id] = docs[doc_id].replace(old_str, new_str)
+    return f"Document '{doc_id}' updated."
+
 
 # Direct Resources: Static URIs that don't change, like docs://documents
 @mcp.resource(
@@ -52,6 +60,7 @@ def edit_document(
 )
 def list_docs() -> list[str]:
     return list(docs.keys())
+
 
 # Templated Resources: URIs with parameters, like docs://documents/{doc_id}
 @mcp.resource(
@@ -70,8 +79,8 @@ def fetch_doc(doc_id: str) -> str:
     description="Rewrites the contents of the document in Markdown format.",
 )
 def format_document(
-    doc_id: str = Field(description="The ID of the document to format.")
-) -> list[base.Message]:
+    doc_id: Annotated[str, Field(description="The ID of the document to format.")],
+) -> list[UserMessage]:
     prompt = f"""
     Your goal is to reformat a document to be written with markdown syntax.
 
@@ -84,9 +93,8 @@ def format_document(
     Use the 'edit_document' tool to edit the document. After the document has been edited, respond with the final version of the doc. Don't explain your changes.
     """
 
-    return [
-        base.UserMessage(prompt)
-    ]
+    return [UserMessage(prompt)]
+
 
 # TODO: Write a prompt to summarize a doc
 

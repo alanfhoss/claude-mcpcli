@@ -14,6 +14,7 @@ load_dotenv()
 
 # Anthropic Config
 claude_model = os.getenv("CLAUDE_MODEL", "")
+print("claude_model " + claude_model)
 anthropic_api_key = os.getenv("ANTHROPIC_API_KEY", "")
 
 
